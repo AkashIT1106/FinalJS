@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Virtual Event Quiz</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #1a1a1a, hsl(0, 0%, 0%));
+      padding: 20px;
+      overflow-x: hidden;
+      color: #fff;
+    }
+h2 {
+   color: #ff4c4c;
+    text-align: center;
+      font-weight: 900;
+ animation: glow 2s infinite alternate;
+    }
+    .container {
+      background: #111;
+      padding: 20px;
+     margin: 20px auto;
+      border-radius: 15px;
+     box-shadow: 0 5px 20px rgba(255,0,0,0.4);
+      
+     max-width: 550px;
+      opacity: 0;
+      transform: translateY(50px) scale(0.95);
+animation: fadeSlideIn 1s forwards;
+      color: #eee;
+    }
+    input, button {
+      margin: 7px 0;
+padding: 10px;
+      width: 100%;
+    border-radius: 8px;
+      border: 1px solid #ff4c4c;
+transition: all 0.3s;
+        font-size: 14px;
+    background: #222;
+      color: #fff;
+    }
+    input:focus {
+      border-color: #ff1a1a;
+      outline: none;
+      box-shadow: 0 0 8px #ff1a1a;
+      transform: scale(1.03);
+    }
+    button {
+      background: linear-gradient(90deg, #ff1a1a, #b30000);
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 15px;
+      border: none;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    button:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 15px rgba(255,50,50,0.9);
+    }
+    button:active {
+      transform: scale(0.95);
+    }
+    .question {
+      margin: 12px 0;
+      padding: 12px;
+      background: #1c1c1c;
+      border-left: 4px solid #ff4c4c;
+      border-radius: 8px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: popIn 0.5s ease forwards;
+    }
+    .question:hover {
+      transform: scale(1.03) rotate(-1deg);
+      box-shadow: 0 3px 12px rgba(255,0,0,0.4);
+    }
+    #result, #quizSection {
+      display: none;
+    }
+    pre {
+      background: #000;
+      color: #ff4c4c;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      animation: flicker 2s infinite alternate;
+    }
+    .error {
+    color: #ff3333;
+      font-weight: bold;
+    animation: shake 0.4s;
+    }
+    .loader {
+      border: 4px solid #333;
+      border-top: 4px solid #ff4c4c;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 15px auto;
+    }
+    @keyframes glow {
+      from { text-shadow: 0 0 5px #ff1a1a, 0 0 10px #ff4c4c; }
+      to   { text-shadow: 0 0 20px #ff0000, 0 0 40px #ff1a1a; }
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(60px) scale(0.9); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes popIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+    }
+    @keyframes flicker {
+    0% { opacity: 1; }
+      50% { opacity: 0.6; }
+      100% { opacity: 1; }
+    }
+    @keyframes shake {
+      0% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+      75% { transform: translateX(-5px); }
+      100% { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+  <h2> SSG Event Quiz </h2><br><br><br>
+  <div class="container" id="registration">
+    <h3 style="text-align: center; color:#ff4c4c;">📝 Register</h3>
+    <label>Name:</label>
+    <input type="text" id="name" style="width: 530px;">
+    <label>Email:</label>
+    <input type="email" id="email" style="width: 530px;"><br>
+    <label>Age:</label><br>
+    <input type="number" id="age" style="width: 530px;">
+    <button onclick="register()">Register 🚀</button>
+    <p class="error" id="regError"></p>
+  </div>
+  <div class="container" id="quizSection">
+    <h3 style="color:#ff4c4c;"> Mini Quiz</h3>
+    <form id="quizForm"></form>
+    <button type="button" onclick="submitQuiz()">Submit Answers ✅</button>
+    <div id="loading" style="display:none; text-align:center;">
+      <div class="loader"></div>
+      <p style="color:#ff4c4c;">⏳ Calculating result...</p>
+    </div>
+  </div>
+  <div class="container" id="result">
+    <h3 style="color:#ff4c4c;">🏆 Result Summary</h3>
+    <p id="summary"></p>
+    <pre id="jsonOutput"></pre>
+  </div>
+  <script>
+let currentUser = {};
+let selectedQuestions = [];
+function register() {
+  try {
+    let name = document.getElementById("name").value.trim();
+    let email = document.getElementById("email").value.trim();
+    let age = parseInt(document.getElementById("age").value);
+    if (!name || !email || !age) {
+      throw "⚠️ All fields are required!";
+    }
+    if (age < 12) {
+      throw "⚠️ You must be at least 12 years old to register.";
+    }
+    currentUser = { name, email, age };
+    document.getElementById("registration").style.display = "block";
+    document.getElementById("quizSection").style.display = "block";
+    selectedQuestions = questionsBank.sort(() => 0.5 - Math.random()).slice(0, 2); // () => 0.5 - Math.random() to shuffle
+    let quizForm = document.getElementById("quizForm");
+    // quizForm.innerHTML = "";
+    selectedQuestions.forEach((q, idx) => {
+      let div = document.createElement("div");
+      div.className = "question";
+      div.style.animationDelay = `${idx * 0.2}s`;
+      div.innerHTML = `<p>${idx + 1}. ${q.q}</p>`;
+      q.options.forEach(opt => {
+        div.innerHTML += `<label><input type="radio" name="q${idx}" value="${opt}"> ${opt}</label><br>`;
+      });
+      quizForm.appendChild(div);
+    });
+  } catch (err) {
+    document.getElementById("regError").innerText = err;
+  }
+}
+const questionsBank = [
+  { q: "What is 2 + 2?", options: ["3", "4", "5"], answer: "4" },
+  { q: "What is 10 - 3?", options: ["7", "6", "8"], answer: "7" },
+  { q: "What is 5 × 3?", options: ["15", "10", "20"], answer: "15" },
+  { q: "What is 12 ÷ 4?", options: ["2", "3", "4"], answer: "3" },
+  { q: "Which number is even?", options: ["9", "14", "21"], answer: "14" },
+  { q: "What is the capital of France?", options: ["Berlin", "Paris", "Madrid"], answer: "Paris" },
+  { q: "Which country is known as the Land of the Rising Sun?", options: ["Japan", "China", "India"], answer: "Japan" },
+  { q: "Which is the largest ocean?", options: ["Atlantic", "Pacific", "Indian"], answer: "Pacific" },
+  { q: "Which continent is Egypt in?", options: ["Asia", "Africa", "Europe"], answer: "Africa" },
+  { q: "Which is the smallest planet in the Solar System?", options: ["Mercury", "Mars", "Venus"], answer: "Mercury" },
+  { q: "Which is a fruit?", options: ["Carrot", "Mango", "Potato"], answer: "Mango" },
+  { q: "Which animal is known as the King of the Jungle?", options: ["Elephant", "Lion", "Tiger"], answer: "Lion" },
+  { q: "How many legs does a spider have?", options: ["6", "8", "10"], answer: "8" },
+  { q: "Which gas do plants release during photosynthesis?", options: ["Oxygen", "Carbon dioxide", "Nitrogen"], answer: "Oxygen" },
+  { q: "Which sense organ is used for hearing?", options: ["Eyes", "Ears", "Nose"], answer: "Ears" }
+];
+function submitQuiz() {
+  let answers = [];
+  for (let i = 0; i < selectedQuestions.length; i++) {
+    let chosen = document.querySelector(`input[name="q${i}"]:checked`);
+    answers.push(chosen ? chosen.value : null);
+  }
+  document.getElementById("loading").style.display = "block";
+  new Promise((resolve) => {
+    setTimeout(() => {
+      let score = 0;
+      for (let i = 0; i < selectedQuestions.length; i++) {
+        if (answers[i] === selectedQuestions[i].answer) score++;
+      }
+      let percentage = (score / selectedQuestions.length) * 100;
+      let grade = "D";
+      if (percentage >= 80) grade = "A";
+      else if (percentage >= 60) grade = "B";
+      else if (percentage >= 40) grade = "C";
+      let resultData = {
+        ...currentUser,
+        score,
+        percentage: percentage.toFixed(2) + "%",
+        grade,
+        timestamp: new Date().toLocaleString()
+      };
+      resolve(resultData);
+    }, 2500);
+  }).then(resultData => {
+    document.getElementById("quizSection").style.display = "none";
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("result").style.display = "block";
+    document.getElementById("result").style.animation = "fadeSlideIn 1s forwards";
+    document.getElementById("summary").innerText =
+      `✅ Score: ${resultData.score}/${selectedQuestions.length}
+       📊 Percentage: ${resultData.percentage}
+        🎖️ Grade: ${resultData.grade}
+        🕒 Time: ${resultData.timestamp}`;
+    document.getElementById("jsonOutput").textContent = JSON.stringify(resultData, null, 2);
+  }).catch(err => {
+    alert("Something went wrong: " + err);
+  });
+}
+  </script>
+</body>
+</html>
